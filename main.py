@@ -1,6 +1,6 @@
 """Repository entry point for the URIA command-line application."""
 
-import runpy
+import runpy  # noqa: I001
 
 
 if __name__ == "__main__":
