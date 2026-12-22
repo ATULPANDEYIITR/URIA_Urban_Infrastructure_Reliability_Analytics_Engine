@@ -13,7 +13,7 @@ Core application, tests, packaging, CI, and documentation are committed to the d
 - Implemented the analytics package, input validation, CLI, synthetic sample data, packaging, documentation, and operations files.
 - Corrected metric definitions: MTBF/failure rate use observed operating hours; MTTR uses completed repair durations only; open/censored outages remain visible but are excluded from MTTR.
 - Local verification: 32 tests passed, compileall passed, wheel build passed, editable package install passed, and source-checkout/module/installed CLI paths generated reports.
-- GitHub Actions run 51081688527 passed all install, Ruff lint, and test steps across Python 3.11, 3.12, and 3.13.
+- Final GitHub Actions run 51082055577 passed on commit 41d735bf7ae7de902aa55a6f6a21e91180d0db10 across Python 3.11, 3.12, and 3.13. Every job passed checkout, installation, Ruff lint, tests, and all three README CLI smoke commands.
 - Added CI smoke commands for `python main.py`, `python -m uria`, and installed `uria` CLI usage.
 - Scanned tracked source and documentation for common private-key and token markers; none were found. No TODO/FIXME/XXX markers remain.
 
@@ -28,7 +28,6 @@ Core application, tests, packaging, CI, and documentation are committed to the d
 
 ## Pending / blocked
 
-- Run the final CI pass for the latest documentation and CLI smoke-test update.
 - Build and run the Docker image on a host with Docker; Docker is not installed in the controlling runtime.
 - Create the requested annotated tag/release through a connection that supports Git tag and release creation.
 - Deploy only if an existing hosting target and deployment credentials become available; none are configured in the repository.
