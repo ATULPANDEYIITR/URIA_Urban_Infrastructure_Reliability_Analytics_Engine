@@ -12,6 +12,7 @@ Thumbs.db
 # Environment files
 .env
 .env.*
+!.env.example
 
 # Python
 .venv/
@@ -29,3 +30,7 @@ build/
 
 # Jupyter
 .ipynb_checkpoints/
+
+# Local reports and temporary files
+reports/
+*.tmp
