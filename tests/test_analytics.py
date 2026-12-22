@@ -12,16 +12,20 @@ def test_sample_report_has_expected_metrics(sample_path):
     assert summary["assets_with_failures"] == 3
     assert summary["total_exposure_hours"] == 840
     assert summary["total_downtime_hours"] == 50.5
+    assert summary["operating_hours"] == 789.5
+    assert summary["open_failure_count"] == 1
+    assert summary["completed_failure_count"] == 2
     assert summary["availability"] == round(1 - 50.5 / 840, 6)
-    assert summary["mtbf_hours"] == 280
-    assert summary["mttr_hours"] == round(50.5 / 3, 6)
+    assert summary["mtbf_hours"] == round(789.5 / 3, 6)
+    assert summary["mttr_hours"] == 4.25
 
 
 def test_open_failure_is_censored_at_analysis_end(sample_path):
     report = analyze(load_dataset(sample_path))
     drainage = next(item for item in report["assets"] if item["asset_id"] == "DRN-032")
     assert drainage["total_downtime_hours"] == 42
-    assert drainage["mttr_hours"] == 42
+    assert drainage["open_failure_count"] == 1
+    assert drainage["mttr_hours"] is None
 
 
 def test_exposure_starts_at_commissioning():
@@ -90,7 +94,7 @@ def test_reliability_uses_exponential_failure_rate():
         }],
     }
     metrics = analyze(dataset_from_dict(raw))["assets"][0]
-    assert metrics["reliability_at_horizon"] == round(math.exp(-24 / 240), 6)
+    assert metrics["reliability_at_horizon"] == round(math.exp(-24 / 239), 6)
 
 
 def test_report_is_deterministically_sorted(sample_path):

@@ -33,11 +33,24 @@ def _event_downtime_hours(event: FailureEvent, asset: Asset, dataset: Dataset) -
 def _metrics(asset: Asset, failures: list[FailureEvent], dataset: Dataset) -> dict[str, Any]:
     exposure = _asset_exposure_hours(asset, dataset)
     downtime = sum(_event_downtime_hours(event, asset, dataset) for event in failures)
+    completed_failures = [
+        event
+        for event in failures
+        if event.restored_at is not None
+        and event.restored_at <= dataset.period.end
+        and (asset.retired_at is None or event.restored_at <= asset.retired_at)
+    ]
+    completed_downtime = sum(
+        _event_downtime_hours(event, asset, dataset) for event in completed_failures
+    )
     count = len(failures)
-    failure_rate = count / exposure if exposure > 0 else None
+    completed_count = len(completed_failures)
+    open_count = count - completed_count
+    operating = max(0.0, exposure - downtime)
+    failure_rate = count / operating if operating > 0 else None
     availability = max(0.0, 1.0 - downtime / exposure) if exposure > 0 else None
-    mtbf = exposure / count if exposure > 0 and count else None
-    mttr = downtime / count if count else None
+    mtbf = operating / count if operating > 0 and count else None
+    mttr = completed_downtime / completed_count if completed_count else None
     reliability = (
         math.exp(-failure_rate * dataset.reliability_horizon_hours)
         if failure_rate is not None
@@ -50,8 +63,12 @@ def _metrics(asset: Asset, failures: list[FailureEvent], dataset: Dataset) -> di
         "location": asset.location,
         "criticality": asset.criticality,
         "exposure_hours": _round(exposure),
+        "operating_hours": _round(operating),
         "failure_count": count,
+        "open_failure_count": open_count,
+        "completed_failure_count": completed_count,
         "total_downtime_hours": _round(downtime),
+        "completed_repair_downtime_hours": _round(completed_downtime),
         "availability": _round(availability),
         "mtbf_hours": _round(mtbf),
         "mttr_hours": _round(mttr),
@@ -75,18 +92,30 @@ def analyze(dataset: Dataset) -> dict[str, Any]:
         for asset in sorted(dataset.assets, key=lambda item: item.asset_id)
     ]
     exposure = sum(item["exposure_hours"] or 0.0 for item in asset_metrics)
+    operating = sum(item["operating_hours"] or 0.0 for item in asset_metrics)
     failures = sum(item["failure_count"] for item in asset_metrics)
+    open_failures = sum(item["open_failure_count"] for item in asset_metrics)
+    completed_failures = sum(item["completed_failure_count"] for item in asset_metrics)
     downtime = sum(item["total_downtime_hours"] or 0.0 for item in asset_metrics)
-    rate = failures / exposure if exposure > 0 else None
+    completed_downtime = sum(
+        item["completed_repair_downtime_hours"] or 0.0 for item in asset_metrics
+    )
+    rate = failures / operating if operating > 0 else None
     summary = {
         "asset_count": len(asset_metrics),
         "assets_with_failures": sum(1 for item in asset_metrics if item["failure_count"] > 0),
         "total_exposure_hours": _round(exposure),
+        "operating_hours": _round(operating),
         "failure_count": failures,
+        "open_failure_count": open_failures,
+        "completed_failure_count": completed_failures,
         "total_downtime_hours": _round(downtime),
+        "completed_repair_downtime_hours": _round(completed_downtime),
         "availability": _round(max(0.0, 1.0 - downtime / exposure) if exposure > 0 else None),
-        "mtbf_hours": _round(exposure / failures if exposure > 0 and failures else None),
-        "mttr_hours": _round(downtime / failures if failures else None),
+        "mtbf_hours": _round(operating / failures if operating > 0 and failures else None),
+        "mttr_hours": _round(
+            completed_downtime / completed_failures if completed_failures else None
+        ),
         "failures_per_1000_hours": _round(rate * 1000.0 if rate is not None else None),
         "reliability_at_horizon": _round(
             math.exp(-rate * dataset.reliability_horizon_hours) if rate is not None else None
@@ -104,9 +133,10 @@ def analyze(dataset: Dataset) -> dict[str, Any]:
         "assets": asset_metrics,
         "methodology": {
             "availability": "1 - observed downtime hours / exposure hours",
-            "mtbf_hours": "exposure hours / number of recorded failures",
-            "mttr_hours": "observed downtime hours / number of recorded failures",
-            "failures_per_1000_hours": "number of recorded failures / exposure hours * 1000",
+            "operating_hours": "exposure hours minus observed downtime hours",
+            "mtbf_hours": "operating hours / number of recorded failures",
+            "mttr_hours": "completed repair downtime hours / completed repair count",
+            "failures_per_1000_hours": "number of recorded failures / operating hours * 1000",
             "reliability_at_horizon": "exp(-failure rate per operating hour * horizon hours)",
             "reliability_model": (
                 "constant-rate exponential model; an estimate, "

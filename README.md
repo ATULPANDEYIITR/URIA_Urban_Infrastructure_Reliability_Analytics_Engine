@@ -75,13 +75,14 @@ All timestamps must include a timezone, for example 2025-01-01T00:00:00Z or 2025
 
 - **Exposure hours:** time in service during the analysis period, multiplied by annual_operating_hours / 8760.
 - **Downtime hours:** failure-to-restoration duration, clipped to the analysis window and service life, with the same operating-hours scaling. An unresolved outage is censored at the analysis-period end.
+- **Operating hours:** exposure hours minus observed downtime hours.
 - **Availability:** 1 - total downtime hours / exposure hours.
-- **MTBF:** exposure hours / recorded failure count.
-- **MTTR:** total downtime hours / recorded failure count.
-- **Failure rate:** recorded failure count / exposure hours * 1000.
+- **MTBF:** operating hours / recorded failure count.
+- **MTTR:** completed repair downtime hours / completed repair count. Failures still open at the period end are censored and excluded from MTTR until repaired.
+- **Failure rate:** recorded failure count / operating hours * 1000.
 - **Reliability at horizon:** exp(-failure rate per operating hour * horizon hours) under a constant-rate exponential model.
 
-MTBF and MTTR are reported as null when there are no recorded failures. Metrics requiring exposure are null when exposure is zero. A zero-failure reliability estimate of 1.0 describes the fitted constant-rate model for the observed sample; it is not evidence that the asset cannot fail. Results depend on data completeness and the stated observation window. The model does not adjust for age, load, weather, maintenance quality, common-cause failures, or changing hazard rates.
+MTBF and failure rate use observed operating hours. MTTR uses completed repairs only; when no repairs are completed within the observation window, MTTR is null. MTBF is null when no failures are recorded, and metrics requiring exposure are null when exposure is zero. A zero-failure reliability estimate of 1.0 describes the fitted constant-rate model for the observed sample; it is not evidence that the asset cannot fail. Results depend on data completeness and the stated observation window. The model does not adjust for age, load, weather, maintenance quality, common-cause failures, or changing hazard rates.
 
 ## Output
 
