@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import math
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -57,14 +57,18 @@ def _datetime(value: Any, field: str, *, optional: bool = False) -> datetime | N
         raise DataValidationError(f"{field} is not a valid ISO 8601 timestamp: {value!r}") from exc
     if parsed.tzinfo is None or parsed.utcoffset() is None:
         raise DataValidationError(f"{field} must include a timezone, such as Z or +05:30")
-    return parsed.astimezone(timezone.utc)
+    return parsed.astimezone(UTC)
 
 
 def dataset_from_dict(raw: Any) -> Dataset:
     """Validate and convert a decoded JSON value into immutable domain objects."""
     document = _mapping(raw, "dataset")
     schema_version = document.get("schema_version")
-    if isinstance(schema_version, bool) or schema_version != 1 or not isinstance(schema_version, int):
+    if (
+        isinstance(schema_version, bool)
+        or schema_version != 1
+        or not isinstance(schema_version, int)
+    ):
         raise DataValidationError("schema_version must be 1")
 
     window = _mapping(document.get("analysis_period"), "analysis_period")
@@ -105,7 +109,9 @@ def dataset_from_dict(raw: Any) -> Dataset:
                 name=_string(row.get("name"), f"{field}.name"),
                 asset_type=_string(row.get("asset_type"), f"{field}.asset_type"),
                 location=_string(row.get("location"), f"{field}.location"),
-                criticality=_integer(row.get("criticality"), f"{field}.criticality", minimum=1, maximum=5),
+                criticality=_integer(
+                    row.get("criticality"), f"{field}.criticality", minimum=1, maximum=5
+                ),
                 commissioned_at=commissioned,
                 retired_at=retired,
                 annual_operating_hours=_number(
@@ -141,7 +147,9 @@ def dataset_from_dict(raw: Any) -> Dataset:
             raise DataValidationError(
                 f"{field}.occurred_at must fall within the analysis period [start, end)"
             )
-        if occurred < asset.commissioned_at or (asset.retired_at is not None and occurred >= asset.retired_at):
+        if occurred < asset.commissioned_at or (
+            asset.retired_at is not None and occurred >= asset.retired_at
+        ):
             raise DataValidationError(f"{field} occurred outside the asset's service life")
         if restored is not None and restored < occurred:
             raise DataValidationError(f"{field}.restored_at cannot be earlier than occurred_at")

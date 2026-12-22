@@ -38,7 +38,11 @@ def _metrics(asset: Asset, failures: list[FailureEvent], dataset: Dataset) -> di
     availability = max(0.0, 1.0 - downtime / exposure) if exposure > 0 else None
     mtbf = exposure / count if exposure > 0 and count else None
     mttr = downtime / count if count else None
-    reliability = math.exp(-failure_rate * dataset.reliability_horizon_hours) if failure_rate is not None else None
+    reliability = (
+        math.exp(-failure_rate * dataset.reliability_horizon_hours)
+        if failure_rate is not None
+        else None
+    )
     return {
         "asset_id": asset.asset_id,
         "name": asset.name,
@@ -51,14 +55,18 @@ def _metrics(asset: Asset, failures: list[FailureEvent], dataset: Dataset) -> di
         "availability": _round(availability),
         "mtbf_hours": _round(mtbf),
         "mttr_hours": _round(mttr),
-        "failures_per_1000_hours": _round(failure_rate * 1000.0 if failure_rate is not None else None),
+        "failures_per_1000_hours": _round(
+            failure_rate * 1000.0 if failure_rate is not None else None
+        ),
         "reliability_at_horizon": _round(reliability),
     }
 
 
 def analyze(dataset: Dataset) -> dict[str, Any]:
     """Return a JSON-serializable report for the supplied validated dataset."""
-    events_by_asset: dict[str, list[FailureEvent]] = {asset.asset_id: [] for asset in dataset.assets}
+    events_by_asset: dict[str, list[FailureEvent]] = {
+        asset.asset_id: [] for asset in dataset.assets
+    }
     for event in dataset.failures:
         events_by_asset[event.asset_id].append(event)
 
@@ -100,12 +108,18 @@ def analyze(dataset: Dataset) -> dict[str, Any]:
             "mttr_hours": "observed downtime hours / number of recorded failures",
             "failures_per_1000_hours": "number of recorded failures / exposure hours * 1000",
             "reliability_at_horizon": "exp(-failure rate per operating hour * horizon hours)",
-            "reliability_model": "constant-rate exponential model; an estimate, not a forecast guarantee",
+            "reliability_model": (
+                "constant-rate exponential model; an estimate, "
+                "not a forecast guarantee"
+            ),
             "operating_hours_assumption": (
                 "exposure and event downtime are scaled by annual_operating_hours / 8760; "
                 "the default is continuous 24/7 operation"
             ),
-            "time_window": "start inclusive, end exclusive; open failures are censored at period end",
+            "time_window": (
+                "start inclusive, end exclusive; open failures "
+                "are censored at period end"
+            ),
         },
     }
 
