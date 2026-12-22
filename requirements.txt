@@ -1,1 +1,1 @@
-# Project dependencies
+# URIA has no third-party runtime dependencies. See pyproject.toml for development tools.
