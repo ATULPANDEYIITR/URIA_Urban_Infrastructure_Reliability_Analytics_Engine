@@ -32,3 +32,9 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest
+      - name: Run documented CLI examples
+        run: |
+          python main.py analyze --input data/sample_dataset.json --output "$RUNNER_TEMP/uria-source-report.json"
+          python -m uria analyze --input data/sample_dataset.json --output "$RUNNER_TEMP/uria-module-report.json"
+          uria analyze --input data/sample_dataset.json --output "$RUNNER_TEMP/uria-console-report.json"
+          python -c "import json, os; from pathlib import Path; root=Path(os.environ['RUNNER_TEMP']); names=('uria-source-report.json', 'uria-module-report.json', 'uria-console-report.json'); reports=[json.loads((root / name).read_text(encoding='utf-8')) for name in names]; assert all(report['summary']['asset_count'] == 4 for report in reports)"

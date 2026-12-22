@@ -10,9 +10,12 @@
 - [x] Add meaningful unit, validation, and CLI tests.
 - [x] Add Python 3.11–3.13 CI, package metadata, and container configuration.
 - [x] Document setup, data format, formulas, assumptions, architecture, and troubleshooting.
-- [ ] Verify GitHub Actions completes successfully on the updated default branch.
-- [ ] Perform a fresh clone and install/build/test verification in a network-enabled environment.
-- [ ] Publish a release tag and deploy/publish an artifact where credentials and infrastructure permit.
+- [x] Verify GitHub Actions lint and tests on Python 3.11, 3.12, and 3.13.
+- [x] Verify a clean GitHub Actions checkout, editable package installation, and all documented CLI invocation paths.
+- [x] Build a distributable wheel locally and execute the 32-test suite.
+- [ ] Build and run the Docker image on a host with Docker available; the controlling runtime has no Docker CLI.
+- [ ] Publish a release tag; the connected GitHub integration does not expose tag/release creation.
+- [ ] Deploy/publish to a live environment; no existing hosting target or deployment credentials are configured.
 
 ## Milestones
 
@@ -30,4 +33,5 @@
 - Unresolved outages are censored at the analysis-period end. Failure events must begin in the analysis period.
 - The constant-rate exponential reliability estimate is descriptive and must not be treated as a guaranteed forecast.
 - Operational hours default to continuous operation (8,760 hours/year). When configured lower, exposure and outage hours are scaled by the same operating fraction.
-- A branch snapshot was created as backup-before-agent. The connected GitHub tool does not expose tag creation, so the specifically requested annotated tag remains pending.
+- A branch snapshot was created as backup-before-agent at the original main commit. It preserves the initial state, but it is not an annotated tag.
+- The local runtime cannot resolve github.com for a direct fresh clone. GitHub Actions performs a clean checkout and validates installation, lint, tests, and documented CLI commands.
